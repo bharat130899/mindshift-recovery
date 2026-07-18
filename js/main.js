@@ -2,12 +2,19 @@ import { UI, updateDashboard, initFormDefaults, addMessageToChat, setChatLoading
 import { calculateStreak } from './utils.js';
 import { generateNudge, sendChatMessage, getGroundingExercise, analyzeThought } from './api.js';
 
+// Extend UI refs for new settings elements
+UI.modelSelect   = document.getElementById('modelSelect');
+UI.clearKeyBtn   = document.getElementById('clearKeyBtn');
+UI.keyModeBadge  = document.getElementById('keyModeBadge');
+UI.modelInfoText = document.getElementById('modelInfoText');
+
 // Application State
 const state = {
   userName: 'Bharat',
   currentHabit: 'Screen Time',
   logs: [],
   apiKey: '',
+  selectedModel: 'gemini-1.5-flash',
   theme: 'dark',
   activeCoach: 'cbt',
   chatHistory: []
@@ -62,8 +69,15 @@ function loadLocalStorage() {
   state.apiKey = geminiKey;
   if (UI.apiKeyInput) {
     UI.apiKeyInput.value = geminiKey;
-    updateApiKeyStatus(!!geminiKey);
   }
+  updateKeyModeBadge();
+
+  // Load saved model
+  state.selectedModel = localStorage.getItem('mindshift_model') || 'gemini-1.5-flash';
+  if (UI.modelSelect) {
+    UI.modelSelect.value = state.selectedModel;
+  }
+  updateModelInfo(state.selectedModel);
   
   state.theme = localStorage.getItem('mindshift_theme') || 'dark';
   if (state.theme === 'light') {
@@ -75,16 +89,44 @@ function loadLocalStorage() {
 }
 
 /**
- * Updates API key indicator status
+ * Updates the header API status badge — always shows 'Live AI Active'
+ * because the server proxy handles requests even without a user key.
  */
-function updateApiKeyStatus(hasKey) {
+function updateKeyModeBadge() {
   if (!UI.apiStatus) return;
-  if (hasKey) {
-    UI.apiStatus.className = 'api-status-badge active';
-    UI.apiStatus.innerHTML = '<i class="fa-solid fa-circle" aria-hidden="true"></i> Live AI Active';
-  } else {
-    UI.apiStatus.className = 'api-status-badge inactive';
-    UI.apiStatus.innerHTML = '<i class="fa-solid fa-circle" aria-hidden="true"></i> Offline Mode';
+  // Always mark as live — proxy provides server-side key as fallback
+  UI.apiStatus.className = 'api-status-badge active';
+  UI.apiStatus.innerHTML = '<i class="fa-solid fa-circle" aria-hidden="true"></i> Live AI Active';
+
+  const hasUserKey = !!(geminiKey && geminiKey.trim());
+  if (UI.keyModeBadge) {
+    if (hasUserKey) {
+      UI.keyModeBadge.className = 'key-mode-badge byok';
+      UI.keyModeBadge.innerHTML = '<i class="fa-solid fa-user-shield"></i> Using Your Key (BYOK)';
+    } else {
+      UI.keyModeBadge.className = 'key-mode-badge server';
+      UI.keyModeBadge.innerHTML = '<i class="fa-solid fa-server"></i> Using Server Key';
+    }
+  }
+  if (UI.clearKeyBtn) {
+    if (hasUserKey) {
+      UI.clearKeyBtn.classList.remove('hidden');
+    } else {
+      UI.clearKeyBtn.classList.add('hidden');
+    }
+  }
+}
+
+/** Model description helper */
+const MODEL_INFO = {
+  'gemini-1.5-flash': 'Gemini 1.5 Flash: Best balance of speed and quality for real-time coaching.',
+  'gemini-1.5-pro':   'Gemini 1.5 Pro: Highest reasoning quality — ideal for complex thought reframing.',
+  'gemini-2.0-flash': 'Gemini 2.0 Flash: Newest model — ultra-fast with improved instruction following.'
+};
+
+function updateModelInfo(model) {
+  if (UI.modelInfoText) {
+    UI.modelInfoText.textContent = MODEL_INFO[model] || '';
   }
 }
 
@@ -314,9 +356,31 @@ function bindEvents() {
       localStorage.setItem('mindshift_api_key', key);
       geminiKey = key;
       state.apiKey = key;
-      updateApiKeyStatus(!!key);
-      alert(key ? 'Gemini API Key saved successfully!' : 'API Key removed. Running in Offline Mode.');
+      updateKeyModeBadge();
+      showToast(key ? '✅ Personal key saved — BYOK mode active.' : '🔄 Key cleared. Using server key.');
       triggerNewNudge();
+    });
+  }
+
+  // Clear API Key
+  if (UI.clearKeyBtn) {
+    UI.clearKeyBtn.addEventListener('click', () => {
+      localStorage.removeItem('mindshift_api_key');
+      geminiKey = '';
+      state.apiKey = '';
+      if (UI.apiKeyInput) UI.apiKeyInput.value = '';
+      updateKeyModeBadge();
+      showToast('🔄 Key cleared. Using server key.');
+    });
+  }
+
+  // Model selector change
+  if (UI.modelSelect) {
+    UI.modelSelect.addEventListener('change', (e) => {
+      state.selectedModel = e.target.value;
+      localStorage.setItem('mindshift_model', state.selectedModel);
+      updateModelInfo(state.selectedModel);
+      showToast(`🤖 Model switched to ${e.target.options[e.target.selectedIndex].text.split('—')[0].trim()}`);
     });
   }
 
@@ -384,6 +448,30 @@ function bindEvents() {
 }
 
 /**
+ * Shows a brief toast notification.
+ * @param {string} message
+ */
+function showToast(message) {
+  const existing = document.getElementById('ms-toast');
+  if (existing) existing.remove();
+
+  const toast = document.createElement('div');
+  toast.id = 'ms-toast';
+  toast.className = 'ms-toast';
+  toast.textContent = message;
+  document.body.appendChild(toast);
+
+  // Animate in
+  requestAnimationFrame(() => toast.classList.add('ms-toast--visible'));
+
+  // Auto-remove after 3s
+  setTimeout(() => {
+    toast.classList.remove('ms-toast--visible');
+    setTimeout(() => toast.remove(), 400);
+  }, 3000);
+}
+
+/**
  * Triggers a new AI nudge in the background
  */
 async function triggerNewNudge() {
@@ -396,12 +484,12 @@ async function triggerNewNudge() {
   UI.nudgeLoader.classList.remove('hidden');
   
   try {
-    const nudge = await generateNudge(geminiKey, state.currentHabit, urge, trigger);
+    const nudge = await generateNudge(geminiKey, state.currentHabit, urge, trigger, state.selectedModel);
     UI.nudgeContent.textContent = nudge;
     UI.nudgeLoader.classList.add('hidden');
     UI.nudgeContent.classList.remove('hidden');
   } catch (err) {
-    UI.nudgeContent.textContent = "Take a deep breath. You are stronger than your cravings.";
+    UI.nudgeContent.textContent = 'Take a deep breath. You are stronger than your cravings.';
     UI.nudgeLoader.classList.add('hidden');
     UI.nudgeContent.classList.remove('hidden');
   }
