@@ -68,9 +68,8 @@ export async function generateNudge(userApiKey, habit, urgeLevel, trigger, model
   try {
     return await callProxy(prompt, systemPrompt, userApiKey, model);
   } catch (err) {
-    if (err.message === 'OFFLINE') return getLocalNudge(habit, urgeLevel, trigger);
-    console.warn('Nudge proxy failed, using local fallback:', err.message);
-    return getLocalNudge(habit, urgeLevel, trigger);
+    if (err.message !== 'OFFLINE') console.warn('Nudge proxy failed, using local fallback:', err.message);
+    return getSmartNudge(habit, urgeLevel, trigger);
   }
 }
 
@@ -112,9 +111,8 @@ export async function sendChatMessage(userApiKey, mood, message, coachType = 'cb
   try {
     return await callProxy(prompt, systemPrompt, userApiKey, model);
   } catch (err) {
-    if (err.message === 'OFFLINE') return getLocalCoachResponse(mood, message, coachType);
-    console.warn('Chat proxy failed, using local fallback:', err.message);
-    return getLocalCoachResponse(mood, message, coachType);
+    if (err.message !== 'OFFLINE') console.warn('Chat proxy failed, using local fallback:', err.message);
+    return getSmartResponse(mood, message, coachType);
   }
 }
 
