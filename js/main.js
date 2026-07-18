@@ -1,5 +1,5 @@
 import { UI, updateDashboard, initFormDefaults, addMessageToChat, setChatLoading, startBreathingCycle, stopBreathingCycle, updateCoachPersonality } from './ui.js';
-import { calculateStreak } from './utils.js';
+import { calculateStreak, escapeHTML } from './utils.js';
 import { generateNudge, sendChatMessage, getGroundingExercise, analyzeThought } from './api.js';
 
 // Extend UI refs for new settings elements
@@ -24,6 +24,47 @@ const state = {
 let geminiKey = '';
 
 /**
+ * Safely retrieves an item from localStorage.
+ * @param {string} key - The localStorage key.
+ * @param {string} fallback - The fallback value if key does not exist or throws.
+ * @returns {string} The stored value or fallback.
+ */
+function safeGetItem(key, fallback = '') {
+  try {
+    const val = localStorage.getItem(key);
+    return val !== null ? val : fallback;
+  } catch (e) {
+    console.warn(`Failed to read key "${key}" from localStorage:`, e);
+    return fallback;
+  }
+}
+
+/**
+ * Safely writes an item to localStorage.
+ * @param {string} key - The localStorage key.
+ * @param {string} value - The value to store.
+ */
+function safeSetItem(key, value) {
+  try {
+    localStorage.setItem(key, value);
+  } catch (e) {
+    console.warn(`Failed to write key "${key}" to localStorage:`, e);
+  }
+}
+
+/**
+ * Safely removes an item from localStorage.
+ * @param {string} key - The localStorage key.
+ */
+function safeRemoveItem(key) {
+  try {
+    localStorage.removeItem(key);
+  } catch (e) {
+    console.warn(`Failed to remove key "${key}" from localStorage:`, e);
+  }
+}
+
+/**
  * Initializes Application
  */
 function init() {
@@ -43,7 +84,7 @@ function init() {
  * Loads values from LocalStorage or sets defaults
  */
 function loadLocalStorage() {
-  state.userName = localStorage.getItem('mindshift_user_name') || '';
+  state.userName = safeGetItem('mindshift_user_name', '');
   if (state.userName) {
     if (UI.welcomeUserText) {
       UI.welcomeUserText.textContent = state.userName;
@@ -57,15 +98,15 @@ function loadLocalStorage() {
     }
   }
 
-  state.currentHabit = localStorage.getItem('mindshift_habit') || 'Screen Time';
+  state.currentHabit = safeGetItem('mindshift_habit', 'Screen Time');
   if (UI.habitSelect) {
     UI.habitSelect.value = state.currentHabit;
   }
   
-  const savedLogs = localStorage.getItem('mindshift_logs');
+  const savedLogs = safeGetItem('mindshift_logs', '');
   state.logs = savedLogs ? JSON.parse(savedLogs) : [];
   
-  geminiKey = localStorage.getItem('mindshift_api_key') || '';
+  geminiKey = safeGetItem('mindshift_api_key', '');
   state.apiKey = geminiKey;
   if (UI.apiKeyInput) {
     UI.apiKeyInput.value = geminiKey;
@@ -73,13 +114,13 @@ function loadLocalStorage() {
   updateKeyModeBadge();
 
   // Load saved model
-  state.selectedModel = localStorage.getItem('mindshift_model') || 'gemini-1.5-flash';
+  state.selectedModel = safeGetItem('mindshift_model', 'gemini-1.5-flash');
   if (UI.modelSelect) {
     UI.modelSelect.value = state.selectedModel;
   }
   updateModelInfo(state.selectedModel);
   
-  state.theme = localStorage.getItem('mindshift_theme') || 'dark';
+  state.theme = safeGetItem('mindshift_theme', 'dark');
   if (state.theme === 'light') {
     document.body.classList.add('light-theme');
     if (UI.themeToggle) {
@@ -174,16 +215,15 @@ function bindEvents() {
     UI.intakeForm.addEventListener('submit', (e) => {
       e.preventDefault();
       
-      const name = UI.userNameInput.value.trim();
+      const name = escapeHTML(UI.userNameInput.value.trim());
       const habit = UI.intakeHabitSelect.value;
-      
       if (!name) return;
       
       state.userName = name;
       state.currentHabit = habit;
       
-      localStorage.setItem('mindshift_user_name', name);
-      localStorage.setItem('mindshift_habit', habit);
+      safeSetItem('mindshift_user_name', name);
+      safeSetItem('mindshift_habit', habit);
       
       if (UI.welcomeUserText) {
         UI.welcomeUserText.textContent = name;
@@ -208,7 +248,7 @@ function bindEvents() {
   if (UI.habitSelect) {
     UI.habitSelect.addEventListener('change', (e) => {
       state.currentHabit = e.target.value;
-      localStorage.setItem('mindshift_habit', state.currentHabit);
+      safeSetItem('mindshift_habit', state.currentHabit);
       
       const streak = calculateStreak(state.logs);
       updateDashboard(streak, state.currentHabit, state.logs);
@@ -296,7 +336,7 @@ function bindEvents() {
         UI.reframeResults.classList.remove('hidden');
       } catch (err) {
         UI.reframeLoader.classList.add('hidden');
-        alert("Failed to analyze thought. Please try again.");
+        showToast("⚠️ Failed to analyze thought. Please try again.");
       }
     });
   }
@@ -316,7 +356,7 @@ function bindEvents() {
       state.logs = state.logs.filter(l => l.date !== date);
       
       state.logs.push({ date, slipped, notes, urge, trigger });
-      localStorage.setItem('mindshift_logs', JSON.stringify(state.logs));
+      safeSetItem('mindshift_logs', JSON.stringify(state.logs));
       
       // Clear forms
       UI.logNotes.value = '';
@@ -325,7 +365,7 @@ function bindEvents() {
       // Update
       const streak = calculateStreak(state.logs);
       updateDashboard(streak, state.currentHabit, state.logs);
-      alert('Day logged successfully!');
+      showToast('✅ Day logged successfully!');
     });
   }
 
@@ -354,7 +394,7 @@ function bindEvents() {
   if (UI.saveKeyBtn && UI.apiKeyInput) {
     UI.saveKeyBtn.addEventListener('click', () => {
       const key = UI.apiKeyInput.value.trim();
-      localStorage.setItem('mindshift_api_key', key);
+      safeSetItem('mindshift_api_key', key);
       geminiKey = key;
       state.apiKey = key;
       updateKeyModeBadge();
@@ -366,7 +406,7 @@ function bindEvents() {
   // Clear API Key
   if (UI.clearKeyBtn) {
     UI.clearKeyBtn.addEventListener('click', () => {
-      localStorage.removeItem('mindshift_api_key');
+      safeRemoveItem('mindshift_api_key');
       geminiKey = '';
       state.apiKey = '';
       if (UI.apiKeyInput) UI.apiKeyInput.value = '';
@@ -379,7 +419,7 @@ function bindEvents() {
   if (UI.modelSelect) {
     UI.modelSelect.addEventListener('change', (e) => {
       state.selectedModel = e.target.value;
-      localStorage.setItem('mindshift_model', state.selectedModel);
+      safeSetItem('mindshift_model', state.selectedModel);
       updateModelInfo(state.selectedModel);
       showToast(`🤖 Model switched to ${e.target.options[e.target.selectedIndex].text.split('—')[0].trim()}`);
     });
@@ -391,7 +431,7 @@ function bindEvents() {
       document.body.classList.toggle('light-theme');
       const isLight = document.body.classList.contains('light-theme');
       state.theme = isLight ? 'light' : 'dark';
-      localStorage.setItem('mindshift_theme', state.theme);
+      safeSetItem('mindshift_theme', state.theme);
       UI.themeToggle.innerHTML = isLight 
         ? '<i class="fa-solid fa-sun" aria-hidden="true"></i>' 
         : '<i class="fa-solid fa-moon" aria-hidden="true"></i>';

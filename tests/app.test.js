@@ -131,3 +131,44 @@ describe('Data Formatting Utilities', () => {
     expect(formatDate('invalid-date')).toBe('');
   });
 });
+
+// Import the rich response helper functions to test them
+import { getSmartResponse, getSmartNudge, getSmartGrounding, getSmartThoughtAnalysis } from '../js/responses.js';
+
+describe('CBT & Offline Coaching Response Engines', () => {
+  test('getSmartResponse should handle keyword triggers correctly', () => {
+    // "slip" trigger for Yogi coach
+    const yogiSlipResponse = getSmartResponse('Calm', 'I had a slip yesterday', 'yogi');
+    expect(yogiSlipResponse).toBeDefined();
+    expect(typeof yogiSlipResponse).toBe('string');
+    expect(yogiSlipResponse.length).toBeGreaterThan(5);
+
+    // "craving" trigger for CBT coach
+    const cbtCravingResponse = getSmartResponse('Stressed', 'The craving is back', 'cbt');
+    expect(cbtCravingResponse).toBeDefined();
+    expect(cbtCravingResponse).toContain('craving');
+  });
+
+  test('getSmartNudge should build urge level-based messages', () => {
+    const screenTimeNudge = getSmartNudge('Screen Time', 8, 'Boredom'); // High urge level
+    expect(screenTimeNudge).toContain('Trigger detected: "Boredom"');
+    expect(screenTimeNudge).toBeDefined();
+  });
+
+  test('getSmartGrounding should return detailed grounding exercises', () => {
+    const smokingGrounding = getSmartGrounding('Smoking');
+    expect(smokingGrounding).toContain('chew sugar-free gum');
+    expect(smokingGrounding).toContain('Step 1');
+  });
+
+  test('getSmartThoughtAnalysis should analyze cognitive distortions correctly', () => {
+    const neverAnalysis = getSmartThoughtAnalysis('I will never succeed in this.');
+    expect(neverAnalysis.distortionType).toBe('Overgeneralization');
+    expect(neverAnalysis.explanation).toBeDefined();
+    expect(neverAnalysis.reframed).toBeDefined();
+
+    const normalAnalysis = getSmartThoughtAnalysis('I feel weak and useless.');
+    expect(normalAnalysis.distortionType).toBe('Emotional Reasoning');
+  });
+});
+
