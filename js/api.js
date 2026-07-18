@@ -213,14 +213,6 @@ export async function generateWeeklyReport(userApiKey, habit, logs, streak, mode
    Local fallbacks — delegate to the rich responses.js library
    ───────────────────────────────────────────────────────────────────────── */
 
-function localNudge(habit, urgeLevel, trigger) {
-  return getSmartNudge(habit, urgeLevel, trigger);
-}
-
-function localCoachResponse(mood, message, coachType) {
-  return getSmartResponse(mood, message, coachType);
-}
-
 /**
  * Computes a smart local weekly report fallback using logs and streak stats.
  */
