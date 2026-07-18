@@ -123,6 +123,14 @@ export function updateDashboard(streak, currentHabit, logs) {
   if (UI.streakValue) {
     UI.streakValue.textContent = streak;
     UI.streakSuffix.textContent = streak === 1 ? 'Day' : 'Days';
+    
+    // Add glowing pulse animation on change
+    const badge = UI.streakValue.closest('.streak-badge-large');
+    if (badge) {
+      badge.classList.remove('streak-pulse');
+      void badge.offsetWidth; // trigger reflow
+      badge.classList.add('streak-pulse');
+    }
   }
   
   if (UI.habitTitle) {
@@ -161,12 +169,13 @@ function renderWeeklyGrid(logs) {
     days.push(d.toISOString().split('T')[0]);
   }
 
-  days.forEach(dayStr => {
+  days.forEach((dayStr, index) => {
     const logForDay = logs.find(l => l.date === dayStr);
     const dayName = new Date(dayStr).toLocaleDateString('en-US', { weekday: 'narrow' });
     
     const block = document.createElement('div');
     block.className = 'grid-day-block';
+    block.style.animation = `slideUpIn 0.4s ease ${index * 0.05}s both`;
     
     let statusClass = 'empty';
     let statusText = 'No entry';
@@ -272,10 +281,16 @@ function renderTriggerAnalytics(logs) {
         <span class="count">${stat.avgUrge}/10 urge average (${stat.count} logs)</span>
       </div>
       <div class="analytics-bar-bg">
-        <div class="analytics-bar-fill ${urgeClass}" style="width: ${percentage}%" role="progressbar" aria-valuenow="${stat.avgUrge}" aria-valuemin="1" aria-valuemax="10"></div>
+        <div class="analytics-bar-fill ${urgeClass}" role="progressbar" aria-valuenow="${stat.avgUrge}" aria-valuemin="1" aria-valuemax="10"></div>
       </div>
     `;
     UI.analyticsContainer.appendChild(row);
+    
+    // Animate width from 0 to target in next tick
+    setTimeout(() => {
+      const fill = row.querySelector('.analytics-bar-fill');
+      if (fill) fill.style.width = `${percentage}%`;
+    }, 50);
   });
 
   // Calculate highest trigger for customized preventative tips
