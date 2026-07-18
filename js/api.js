@@ -63,21 +63,33 @@ Trigger: ${trigger}`;
 }
 
 /**
- * Core Adaptive CBT Coach interaction.
+ * Core Adaptive Coaching Chat interaction supporting multiple personalities.
  */
-export async function sendChatMessage(apiKey, mood, message, history = []) {
+export async function sendChatMessage(apiKey, mood, message, coachType = 'cbt', history = []) {
   if (!apiKey) {
-    return getLocalCoachResponse(mood, message);
+    return getLocalCoachResponse(mood, message, coachType);
   }
 
-  const systemPrompt = `You are "MindShift Coach", an expert Cognitive Behavioral Therapy (CBT) therapist. Your goal is to guide the user in overcoming their harmful habits and urges.
+  let systemPrompt = "";
+  
+  if (coachType === 'accountability') {
+    systemPrompt = `You are "Sarge", a tough-love Accountability Coach. Your mission is to hold the user 100% accountable to break their habit.
+Be direct, bold, and high-energy. Call out excuse making immediately. Push them to stay strong, use active directives, and don't coddle them.
+Adapt to their current mood: "${mood}". Keep responses under 3 sentences.`;
+  } else if (coachType === 'yogi') {
+    systemPrompt = `You are "Yogi Ram", a gentle Mindfulness & Zen meditation guide. Help the user find inner peace and calm cravings through sensory awareness.
+Speak in a peaceful, soothing, slow tone. Recommend breathing patterns, physical stretches, and connecting with nature.
+Adapt to their current mood: "${mood}". Keep responses under 3 sentences.`;
+  } else {
+    // Default CBT Therapist
+    systemPrompt = `You are "MindShift Coach", an expert Cognitive Behavioral Therapy (CBT) therapist. Help the user trace cognitive distortions (rationalizations) and reframe thoughts logically.
 Adapt your coaching tone to the user's current mood: "${mood}".
 - If Stressed/Anxious: Be calming, grounding, and offer quick mindfulness tips.
-- If Tempted/Tempted: Be firm, encouraging, list the immediate consequences of slipping, and ask them to wait 10 minutes.
-- If Motivated: Be highly positive, reinforce their efforts, and praise their progress.
-Keep responses concise, conversational, and under 3-4 sentences. Maintain a supportive, non-judgmental environment.`;
+- If Tempted: Be firm, list immediate consequences of slipping, and ask them to wait 10 minutes.
+- If Motivated: Praise progress and reinforce their momentum.
+Keep responses concise, conversational, and under 3 sentences.`;
+  }
 
-  // Format history for Gemini API
   const promptHistory = history.map(item => `${item.sender === 'user' ? 'User' : 'Coach'}: ${item.text}`).join('\n');
   const prompt = `${promptHistory}\nUser (feeling ${mood}): ${message}\nCoach:`;
 
@@ -85,7 +97,7 @@ Keep responses concise, conversational, and under 3-4 sentences. Maintain a supp
     return await callGemini(apiKey, prompt, systemPrompt);
   } catch (error) {
     console.warn("Gemini chat failed, using local engine: ", error);
-    return getLocalCoachResponse(mood, message);
+    return getLocalCoachResponse(mood, message, coachType);
   }
 }
 
@@ -128,7 +140,6 @@ Respond strictly in this JSON format:
 
   try {
     const jsonText = await callGemini(apiKey, thought, systemPrompt);
-    // Strip markdown formatting if any
     const cleanJson = jsonText.replace(/```json/g, '').replace(/```/g, '').trim();
     return JSON.parse(cleanJson);
   } catch (error) {
@@ -153,9 +164,21 @@ function getLocalNudge(habit, urgeLevel, trigger) {
   return `You're sensing a level ${level} urge triggered by "${trigger}". Remember your commitment to breaking ${habit}. ${action}`;
 }
 
-function getLocalCoachResponse(mood, message) {
+function getLocalCoachResponse(mood, message, coachType) {
   const msg = message.toLowerCase();
   
+  if (coachType === 'accountability') {
+    if (msg.includes("slip") || msg.includes("relapse") || msg.includes("failed")) {
+      return "Listen to me: a slip is an excuse. Reset the timer, face the reality of what triggered you, and commit 100% to starting again. No excuses now. What is your immediate recovery action?";
+    }
+    return "Cravings are just weakness leaving your system. Focus on your goals. You have complete control over your choices right now. Do not fold. What is the next task you will complete instead of slipping?";
+  }
+
+  if (coachType === 'yogi') {
+    return "Deep peace to you. Let the urge exist inside you without reacting to it. Close your eyes and count five slow breaths, focusing on the cold air entering your nostrils. This moment will pass.";
+  }
+  
+  // Default CBT Therapist
   if (mood === "Stressed" || mood === "Anxious") {
     return "I hear you, and it is completely normal to feel stressed. Let's start by releasing tension in your shoulders. Can you take a slow, deep breath in... and let it go?";
   }

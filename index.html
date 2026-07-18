@@ -14,6 +14,37 @@
   <link rel="stylesheet" href="./css/style.css">
 </head>
 <body>
+  
+  <!-- Interactive Intake / Entrance Screen (Welcomer) -->
+  <div id="intakeOverlay" class="intake-overlay" role="dialog" aria-modal="true" aria-labelledby="intakeTitle">
+    <div class="intake-card">
+      <div class="intake-logo" aria-hidden="true"><i class="fa-solid fa-brain"></i></div>
+      <h2 id="intakeTitle">Welcome to MindShift</h2>
+      <p class="intake-subtitle">Configure your starting parameters to construct your personalized CBT behavioral recovery dashboard.</p>
+      
+      <form id="intakeForm">
+        <div class="form-group">
+          <label for="userNameInput">What is your name?</label>
+          <input type="text" id="userNameInput" placeholder="Enter your name..." required aria-required="true">
+        </div>
+        <div class="form-group">
+          <label for="intakeHabitSelect">What primary habit are we rewiring today?</label>
+          <select id="intakeHabitSelect">
+            <option value="Screen Time">📱 Excessive Screen Time</option>
+            <option value="Junk Food / Sugar">🍩 Junk Food / Sugar Craving</option>
+            <option value="Smoking">🚬 Smoking / Nicotine Addiction</option>
+            <option value="Procrastination">⏳ Procrastination / Time Wasting</option>
+            <option value="Shopping / Spending">🛍️ Compulsive Shopping</option>
+          </select>
+        </div>
+        <button type="submit" class="primary-btn">
+          <span>Enter Dashboard</span>
+          <i class="fa-solid fa-circle-arrow-right"></i>
+        </button>
+      </form>
+    </div>
+  </div>
+
   <div class="app-container">
     <!-- Header -->
     <header class="app-header" role="banner">
@@ -21,7 +52,7 @@
         <div class="logo-icon" aria-hidden="true"><i class="fa-solid fa-brain"></i></div>
         <div>
           <h1>MindShift</h1>
-          <p class="tagline">Overcome cravings, build habits, rewrite behaviors</p>
+          <p class="tagline">Hello, <span id="welcomeUserText">Bharat</span>! Rewrite habits and behaviors</p>
         </div>
       </div>
       <div class="header-actions">
@@ -51,7 +82,7 @@
       </div>
     </section>
 
-    <!-- Main Workspace Layout -->
+    <!-- Main Workspace Grid Layout -->
     <main class="app-main" role="main">
       
       <!-- Input Panel & Surfer (Left Column) -->
@@ -262,12 +293,22 @@
         <!-- CBT Chat Coach Hub -->
         <div class="card chat-card">
           <div class="chat-header">
-            <div class="coach-avatar" aria-hidden="true"><i class="fa-solid fa-user-doctor"></i></div>
+            <div class="coach-avatar" aria-hidden="true" id="coachAvatarIcon"><i class="fa-solid fa-user-doctor"></i></div>
             <div>
-              <h4>MindShift AI Coach</h4>
-              <span class="status">Adaptive CBT Therapist</span>
+              <h4 id="coachNameTitle">CBT Therapist</h4>
+              <span class="status" id="coachStatusTitle">Adaptive Clinical Coach</span>
             </div>
-            <div class="mood-selector-wrapper">
+            
+            <div class="coach-selectors-wrapper">
+              <!-- Coach Personality Switcher -->
+              <label for="coachTypeSelect" class="sr-only">Coach Profile</label>
+              <select id="coachTypeSelect" title="Select AI coach profile personality" aria-label="Coach profile switcher">
+                <option value="cbt">🩺 CBT Therapist</option>
+                <option value="accountability">🎖️ Sarge (Tough Love)</option>
+                <option value="yogi">🧘 Yogi Ram (Zen Guide)</option>
+              </select>
+              
+              <!-- Mood Selector -->
               <label for="coachMoodSelect" class="sr-only">Your Mood</label>
               <select id="coachMoodSelect" title="Select your current emotional state" aria-label="Mood selector">
                 <option value="Calm">🧘 Calm</option>
@@ -282,9 +323,9 @@
 
           <!-- Chat messages area -->
           <div class="chat-box" id="coachChatBox" role="log" aria-live="polite">
-            <div class="chat-bubble coach-msg">
-              <div class="msg-sender">MindShift Coach</div>
-              <div class="msg-text">Hello! I am your CBT recovery coach. How are you navigating your goals today? Update your emotional state in the dropdown at the top right to customize my coaching approach.</div>
+            <div class="chat-bubble coach-msg" id="coachIntroBubble">
+              <div class="msg-sender" id="coachIntroSender">MindShift Coach</div>
+              <div class="msg-text" id="coachIntroText">Hello! I am your CBT recovery coach. How are you navigating your goals today? Update your emotional state in the dropdown at the top right to customize my coaching approach.</div>
             </div>
             <!-- Typing Indicator -->
             <div id="chatTypingIndicator" class="chat-bubble coach-msg hidden" aria-hidden="true">
@@ -292,6 +333,13 @@
                 <span></span><span></span><span></span>
               </div>
             </div>
+          </div>
+
+          <!-- Predefined Question Pills -->
+          <div class="predefined-questions" aria-label="Quick questions">
+            <button class="pill-btn" data-question="How do I handle a relapse trigger?">💡 Handle Relapse</button>
+            <button class="pill-btn" data-question="Give me a 5-minute distraction activity.">🏃 Quick Distraction</button>
+            <button class="pill-btn" data-question="Why do I get cravings when stressed?">🔬 Craving Science</button>
           </div>
 
           <!-- Chat controls -->

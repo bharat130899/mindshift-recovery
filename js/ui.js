@@ -1,6 +1,13 @@
 import { escapeHTML, formatDate, calculateSavings, calculateTriggerStats } from './utils.js';
 
 export const UI = {
+  // Entrance overlay intake
+  intakeOverlay: document.getElementById('intakeOverlay'),
+  intakeForm: document.getElementById('intakeForm'),
+  userNameInput: document.getElementById('userNameInput'),
+  intakeHabitSelect: document.getElementById('intakeHabitSelect'),
+  welcomeUserText: document.getElementById('welcomeUserText'),
+
   // Streaks & Metrics
   streakValue: document.getElementById('streakValue'),
   streakSuffix: document.getElementById('streakSuffix'),
@@ -45,11 +52,19 @@ export const UI = {
   preventionTipText: document.getElementById('preventionTipText'),
   
   // Coach Hub
+  coachTypeSelect: document.getElementById('coachTypeSelect'),
+  coachNameTitle: document.getElementById('coachNameTitle'),
+  coachStatusTitle: document.getElementById('coachStatusTitle'),
+  coachAvatarIcon: document.getElementById('coachAvatarIcon'),
+  coachIntroSender: document.getElementById('coachIntroSender'),
+  coachIntroText: document.getElementById('coachIntroText'),
+  
   coachChatBox: document.getElementById('coachChatBox'),
   coachMoodSelect: document.getElementById('coachMoodSelect'),
   coachMessageInput: document.getElementById('coachMessageInput'),
   coachSendBtn: document.getElementById('coachSendBtn'),
   chatTypingIndicator: document.getElementById('chatTypingIndicator'),
+  predefinedQuestionBtns: document.querySelectorAll('.pill-btn'),
   
   // Grounding / Surfer Modal
   surfBtn: document.getElementById('surfBtn'),
@@ -114,6 +129,34 @@ export function initFormDefaults() {
       }
     });
   });
+}
+
+/**
+ * Customizes coach titles, subheadings, and introductory bubbles based on profile type.
+ */
+export function updateCoachPersonality(coachType) {
+  if (!UI.coachNameTitle || !UI.coachStatusTitle || !UI.coachAvatarIcon || !UI.coachIntroSender || !UI.coachIntroText) return;
+  
+  if (coachType === 'accountability') {
+    UI.coachNameTitle.textContent = "Sarge (Accountability)";
+    UI.coachStatusTitle.textContent = "Tough-Love Motivator";
+    UI.coachAvatarIcon.innerHTML = '<i class="fa-solid fa-person-military-pointing"></i>';
+    UI.coachIntroSender.textContent = "Sarge";
+    UI.coachIntroText.textContent = "I am Sarge, your accountability coach. No excuses, no coddling. What triggers are you facing today? Let's tackle them directly.";
+  } else if (coachType === 'yogi') {
+    UI.coachNameTitle.textContent = "Yogi Ram (Mindfulness)";
+    UI.coachStatusTitle.textContent = "Zen Meditation Guide";
+    UI.coachAvatarIcon.innerHTML = '<i class="fa-solid fa-peace"></i>';
+    UI.coachIntroSender.textContent = "Yogi Ram";
+    UI.coachIntroText.textContent = "Deep peace to you. I am Yogi Ram, your mindfulness guide. Let's practice presence. Tell me what cravings you are sensing in your body.";
+  } else {
+    // Default CBT
+    UI.coachNameTitle.textContent = "CBT Therapist";
+    UI.coachStatusTitle.textContent = "Adaptive Clinical Coach";
+    UI.coachAvatarIcon.innerHTML = '<i class="fa-solid fa-user-doctor"></i>';
+    UI.coachIntroSender.textContent = "MindShift Coach";
+    UI.coachIntroText.textContent = "Hello! I am your CBT recovery coach. How are you navigating your goals today? Update your emotional state in the dropdown to customize my coaching approach.";
+  }
 }
 
 /**
@@ -328,7 +371,7 @@ export function addMessageToChat(sender, text) {
   
   // Secure HTML output using sanitized escapeHTML
   msgBubble.innerHTML = `
-    <div class="msg-sender">${sender === 'user' ? 'You' : 'MindShift Coach'}</div>
+    <div class="msg-sender">${sender === 'user' ? 'You' : 'Coach'}</div>
     <div class="msg-text">${escapeHTML(text)}</div>
   `;
   

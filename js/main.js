@@ -1,13 +1,16 @@
-import { UI, updateDashboard, initFormDefaults, addMessageToChat, setChatLoading, startBreathingCycle, stopBreathingCycle } from './ui.js';
+import { UI, updateDashboard, initFormDefaults, addMessageToChat, setChatLoading, startBreathingCycle, stopBreathingCycle, updateCoachPersonality } from './ui.js';
 import { calculateStreak } from './utils.js';
 import { generateNudge, sendChatMessage, getGroundingExercise, analyzeThought } from './api.js';
 
 // Application State
 const state = {
+  userName: 'Bharat',
   currentHabit: 'Screen Time',
   logs: [],
   apiKey: '',
-  theme: 'dark'
+  theme: 'dark',
+  activeCoach: 'cbt',
+  chatHistory: []
 };
 
 // Cache API key globally in module
@@ -33,6 +36,20 @@ function init() {
  * Loads values from LocalStorage or sets defaults
  */
 function loadLocalStorage() {
+  state.userName = localStorage.getItem('mindshift_user_name') || '';
+  if (state.userName) {
+    if (UI.welcomeUserText) {
+      UI.welcomeUserText.textContent = state.userName;
+    }
+    if (UI.intakeOverlay) {
+      UI.intakeOverlay.classList.add('hidden');
+    }
+  } else {
+    if (UI.intakeOverlay) {
+      UI.intakeOverlay.classList.remove('hidden');
+    }
+  }
+
   state.currentHabit = localStorage.getItem('mindshift_habit') || 'Screen Time';
   if (UI.habitSelect) {
     UI.habitSelect.value = state.currentHabit;
@@ -72,9 +89,78 @@ function updateApiKeyStatus(hasKey) {
 }
 
 /**
+ * Submits a chat message to the coach personality
+ */
+async function handleChatSubmission(customText = '') {
+  const message = customText ? customText.trim() : (UI.coachMessageInput ? UI.coachMessageInput.value.trim() : '');
+  if (!message) return;
+  
+  const mood = UI.coachMoodSelect ? UI.coachMoodSelect.value : 'Calm';
+  
+  // Add User Message to screen
+  addMessageToChat('user', message);
+  if (!customText && UI.coachMessageInput) {
+    UI.coachMessageInput.value = '';
+  }
+  
+  // Save in local state chat history
+  state.chatHistory.push({ sender: 'user', text: message });
+  
+  // Set typing state
+  setChatLoading(true);
+  
+  try {
+    const reply = await sendChatMessage(geminiKey, mood, message, state.activeCoach, state.chatHistory);
+    setChatLoading(false);
+    
+    // Add Coach message to screen & state history
+    addMessageToChat('coach', reply);
+    state.chatHistory.push({ sender: 'coach', text: reply });
+  } catch (err) {
+    setChatLoading(false);
+    addMessageToChat('coach', "I apologize, but I had trouble processing that. Can you repeat it?");
+  }
+}
+
+/**
  * Binds Event Handlers
  */
 function bindEvents() {
+  // Intake Form Submission
+  if (UI.intakeForm) {
+    UI.intakeForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      
+      const name = UI.userNameInput.value.trim();
+      const habit = UI.intakeHabitSelect.value;
+      
+      if (!name) return;
+      
+      state.userName = name;
+      state.currentHabit = habit;
+      
+      localStorage.setItem('mindshift_user_name', name);
+      localStorage.setItem('mindshift_habit', habit);
+      
+      if (UI.welcomeUserText) {
+        UI.welcomeUserText.textContent = name;
+      }
+      if (UI.habitSelect) {
+        UI.habitSelect.value = habit;
+      }
+      
+      // Hide Entrance Overlay screen
+      if (UI.intakeOverlay) {
+        UI.intakeOverlay.classList.add('hidden');
+      }
+      
+      // Refresh Dashboard
+      const streak = calculateStreak(state.logs);
+      updateDashboard(streak, state.currentHabit, state.logs);
+      triggerNewNudge();
+    });
+  }
+
   // Habit Selector change
   if (UI.habitSelect) {
     UI.habitSelect.addEventListener('change', (e) => {
@@ -86,6 +172,47 @@ function bindEvents() {
       triggerNewNudge();
     });
   }
+
+  // Coach Personality Select Box change
+  if (UI.coachTypeSelect) {
+    UI.coachTypeSelect.addEventListener('change', (e) => {
+      state.activeCoach = e.target.value;
+      state.chatHistory = []; // Reset message history for new coach profile
+      
+      // Remove all dynamic messages, keeping only the typing indicator
+      const chatBox = UI.coachChatBox;
+      if (chatBox) {
+        chatBox.innerHTML = `
+          <div class="chat-bubble coach-msg" id="coachIntroBubble">
+            <div class="msg-sender" id="coachIntroSender">MindShift Coach</div>
+            <div class="msg-text" id="coachIntroText">...</div>
+          </div>
+          <div id="chatTypingIndicator" class="chat-bubble coach-msg hidden" aria-hidden="true">
+            <div class="typing-dots">
+              <span></span><span></span><span></span>
+            </div>
+          </div>
+        `;
+        
+        // Re-bind elements nested inside chat box
+        UI.coachIntroSender = document.getElementById('coachIntroSender');
+        UI.coachIntroText = document.getElementById('coachIntroText');
+        UI.chatTypingIndicator = document.getElementById('chatTypingIndicator');
+      }
+      
+      updateCoachPersonality(state.activeCoach);
+    });
+  }
+
+  // Predefined Question Pill buttons
+  UI.predefinedQuestionBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      const question = btn.getAttribute('data-question');
+      if (question) {
+        handleChatSubmission(question);
+      }
+    });
+  });
 
   // Urge slider change
   if (UI.urgeSlider && UI.urgeValueDisplay) {
@@ -159,36 +286,16 @@ function bindEvents() {
     });
   }
 
-  // Coaching Chat Message submit
-  if (UI.coachSendBtn && UI.coachMessageInput) {
-    const handleChatSubmit = async () => {
-      const message = UI.coachMessageInput.value.trim();
-      if (!message) return;
-      
-      const mood = UI.coachMoodSelect.value;
-      
-      // Add User Message
-      addMessageToChat('user', message);
-      UI.coachMessageInput.value = '';
-      
-      // Set typing state
-      setChatLoading(true);
-      
-      try {
-        const reply = await sendChatMessage(geminiKey, mood, message);
-        setChatLoading(false);
-        addMessageToChat('coach', reply);
-      } catch (err) {
-        setChatLoading(false);
-        addMessageToChat('coach', "I apologize, but I had trouble processing that. Can you repeat it?");
-      }
-    };
+  // Coaching Chat Message send button
+  if (UI.coachSendBtn) {
+    UI.coachSendBtn.addEventListener('click', () => handleChatSubmission());
+  }
 
-    UI.coachSendBtn.addEventListener('click', handleChatSubmit);
+  if (UI.coachMessageInput) {
     UI.coachMessageInput.addEventListener('keydown', (e) => {
       if (e.key === 'Enter' && !e.shiftKey) {
         e.preventDefault();
-        handleChatSubmit();
+        handleChatSubmission();
       }
     });
   }
