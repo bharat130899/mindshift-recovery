@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MindShift - AI Habit-Breaking & Addiction Recovery Coach</title>
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <!-- FontAwesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <!-- CSS -->
+  <link rel="stylesheet" href="./css/style.css">
+</head>
+<body>
+  <div class="app-container">
+    <!-- Header -->
+    <header class="app-header" role="banner">
+      <div class="logo-area">
+        <div class="logo-icon" aria-hidden="true"><i class="fa-solid fa-brain"></i></div>
+        <div>
+          <h1>MindShift</h1>
+          <p class="tagline">Overcome cravings, build habits, rewrite behaviors</p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <!-- Status indicator -->
+        <span class="api-status-badge inactive" id="apiStatus" aria-live="polite">
+          <i class="fa-solid fa-circle" aria-hidden="true"></i> Offline Mode
+        </span>
+        <button id="themeToggle" class="action-btn" title="Toggle Light/Dark Theme" aria-label="Toggle light or dark theme">
+          <i class="fa-solid fa-moon" aria-hidden="true"></i>
+        </button>
+        <button id="settingsBtn" class="action-btn" title="API Key Configuration" aria-label="Open API settings">
+          <i class="fa-solid fa-sliders" aria-hidden="true"></i>
+        </button>
+      </div>
+    </header>
+
+    <!-- Collapsible API Configuration Settings Drawer -->
+    <section id="apiPanel" class="api-panel hidden" aria-label="API Key Settings">
+      <div class="api-panel-header">
+        <h3><i class="fa-solid fa-key" aria-hidden="true"></i> Gemini API Configuration</h3>
+        <p>MindShift operates on real-time Generative AI. Enter your Gemini API key to enable live behavioral CBT coaching, cognitive thought reframing, grounding tips, and adaptive nudges.</p>
+      </div>
+      <div class="api-input-row">
+        <label for="apiKeyInput" class="sr-only">Gemini API Key</label>
+        <input type="password" id="apiKeyInput" placeholder="Paste your Gemini API Key here..." aria-label="Gemini API Key input">
+        <button id="saveKeyBtn" class="secondary-btn">Save Key</button>
+      </div>
+    </section>
+
+    <!-- Main Workspace Layout -->
+    <main class="app-main" role="main">
+      
+      <!-- Input Panel & Surfer (Left Column) -->
+      <section class="panel input-column" aria-label="Control Panel">
+        <div class="section-title">
+          <h2><i class="fa-solid fa-sliders" aria-hidden="true"></i> Craving Control</h2>
+          <p>Update your status and trace your triggers in real-time.</p>
+        </div>
+
+        <!-- Habit Selector & Craving inputs -->
+        <div class="card habit-selector-card">
+          <div class="form-group">
+            <label for="habitSelect">Target Habit to Break</label>
+            <select id="habitSelect" aria-label="Choose the habit you are tracking">
+              <option value="Screen Time">📱 Excessive Screen Time</option>
+              <option value="Junk Food / Sugar">🍩 Junk Food / Sugar Craving</option>
+              <option value="Smoking">🚬 Smoking / Nicotine Addiction</option>
+              <option value="Procrastination">⏳ Procrastination / Time Wasting</option>
+              <option value="Shopping / Spending">🛍️ Compulsive Shopping</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <div class="slider-label-row">
+              <label for="urgeSlider">Craving Intensity</label>
+              <span class="badge" id="urgeValueDisplay" aria-live="polite">5</span>
+            </div>
+            <input type="range" id="urgeSlider" min="1" max="10" value="5" class="slider" aria-valuemin="1" aria-valuemax="10" aria-valuenow="5">
+          </div>
+
+          <div class="form-group">
+            <label for="triggerSelect">Current Primary Trigger</label>
+            <select id="triggerSelect" aria-label="Select what triggered the current urge">
+              <option value="Boredom">🥱 Boredom</option>
+              <option value="Stress">😰 Stress & Overwhelm</option>
+              <option value="Social pressure">👥 Social Environment / Peer Groups</option>
+              <option value="Fatigue">😴 Fatigue / Exhaustion</option>
+              <option value="Loneliness">💔 Loneliness / Anxiety</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Panic Button: Urge Surf -->
+        <div class="surf-panic-box">
+          <button id="surfBtn" class="panic-btn" aria-haspopup="dialog">
+            <i class="fa-solid fa-water-ladder" aria-hidden="true"></i>
+            <span>Urge Surfer (Panic Grounding)</span>
+          </button>
+          <p class="panic-tip">Feeling overwhelmed? Don't suppress it—surf the urge. Click to launch the AI-guided breathing and sensory grounding exercises.</p>
+        </div>
+
+        <!-- CBT Cognitive Distortion Reframer -->
+        <div class="card reframer-card">
+          <h3><i class="fa-solid fa-shield-cat" aria-hidden="true"></i> CBT thought Reframer</h3>
+          <p class="card-desc">Type a negative thought or craving rationalization. AI will identify the distortion and reframe it constructively.</p>
+          <div class="reframer-input-row">
+            <label for="thoughtInput" class="sr-only">Type your negative thought</label>
+            <textarea id="thoughtInput" placeholder="e.g., I had a terrible day, I deserve a smoke. Pushing through is impossible anyway." rows="2"></textarea>
+            <button id="reframeBtn" class="primary-btn">Reframe thought</button>
+          </div>
+          
+          <!-- Reframe Loader -->
+          <div id="reframeLoader" class="reframe-loader hidden">
+            <i class="fa-solid fa-circle-notch fa-spin"></i> Classifying distortions...
+          </div>
+          
+          <!-- Reframe Results -->
+          <div id="reframeResults" class="reframe-results hidden">
+            <div class="distortion-badge" id="distortionBadge">All-or-Nothing Thinking</div>
+            <div class="result-block">
+              <h5><i class="fa-solid fa-circle-info"></i> Why it's a distortion:</h5>
+              <p id="distortionExplanation">Explanation goes here...</p>
+            </div>
+            <div class="result-block success">
+              <h5><i class="fa-solid fa-circle-check"></i> Reframed Healthy Thought:</h5>
+              <p id="reframedThought">Reframed thought goes here...</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Daily Logging Form -->
+        <div class="card log-card">
+          <h3><i class="fa-solid fa-calendar-plus" aria-hidden="true"></i> Daily Reflection Log</h3>
+          <form id="logForm">
+            <div class="form-row">
+              <div class="form-group col-6">
+                <label for="logDate">Log Date</label>
+                <input type="date" id="logDate" required aria-label="Choose logging date">
+              </div>
+              <div class="form-group col-6 checkbox-group">
+                <label class="checkbox-container">
+                  <input type="checkbox" id="logSlipped">
+                  <span class="checkmark"></span>
+                  <span class="label-text text-danger">I slipped today ⚠️</span>
+                </label>
+              </div>
+            </div>
+            <div class="form-group">
+              <label for="logNotes">How did you navigate the urges today?</label>
+              <textarea id="logNotes" placeholder="Write down triggers faced, how you felt, or strategies that worked..." rows="3"></textarea>
+            </div>
+            <button type="submit" class="primary-btn">Save Daily Log</button>
+          </form>
+        </div>
+      </section>
+
+      <!-- Dashboard Statistics, Coaching Chat & Logs History (Right Column) -->
+      <section class="panel dashboard-column" aria-label="Progress & Coaching Hub">
+        
+        <!-- Streak & Savings Metrics -->
+        <div class="metrics-grid">
+          <div class="metric-card streak">
+            <span class="label">Current Streak</span>
+            <div class="streak-badge-large">
+              <i class="fa-solid fa-fire-flame-curved" aria-hidden="true"></i>
+              <span id="streakValue">0</span>
+              <span class="suffix" id="streakSuffix">Days</span>
+            </div>
+          </div>
+          <div class="metric-card savings">
+            <span class="label">Estimates Saved (Streak Cumulative)</span>
+            <div class="savings-row">
+              <div class="saving-item">
+                <span class="icon"><i class="fa-solid fa-wallet" aria-hidden="true"></i></span>
+                <div>
+                  <span class="val" id="moneySaved">$0.00</span>
+                  <span class="desc">Money Saved</span>
+                </div>
+              </div>
+              <div class="saving-item">
+                <span class="icon"><i class="fa-solid fa-hourglass-half" aria-hidden="true"></i></span>
+                <div>
+                  <span class="val" id="hoursSaved">0 hrs</span>
+                  <span class="desc">Time Recovered</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Weekly Progress Dot Matrix -->
+        <div class="card grid-card">
+          <h4><i class="fa-solid fa-calendar-week" aria-hidden="true"></i> Past 7 Days Log Matrix</h4>
+          <div class="weekly-grid" id="weeklyGrid" role="img" aria-label="A visual list grid showing clean days as green and slip-ups as red blocks.">
+            <!-- Rendered dynamically -->
+          </div>
+        </div>
+
+        <!-- Gamified Neural-Rewiring Badges Showcase -->
+        <div class="card badges-card">
+          <h4><i class="fa-solid fa-award" aria-hidden="true"></i> Brain Rewiring Milestones</h4>
+          <p class="card-desc">Your streak changes your neural chemistry. Unlock milestones as you stay clean.</p>
+          <div class="badge-showcase" id="badgeShowcase">
+            <!-- Badge 1 -->
+            <button class="milestone-badge locked" data-milestone="1" title="Day 1: Spark of Will">
+              <span class="badge-icon"><i class="fa-solid fa-bolt"></i></span>
+              <span class="badge-title">Spark of Will</span>
+            </button>
+            <!-- Badge 2 -->
+            <button class="milestone-badge locked" data-milestone="3" title="Day 3: Dopamine Cleanse">
+              <span class="badge-icon"><i class="fa-solid fa-soap"></i></span>
+              <span class="badge-title">Dopamine Reset</span>
+            </button>
+            <!-- Badge 3 -->
+            <button class="milestone-badge locked" data-milestone="7" title="Day 7: Neuro-Plasty">
+              <span class="badge-icon"><i class="fa-solid fa-wand-magic"></i></span>
+              <span class="badge-title">Neuro-Plasty</span>
+            </button>
+            <!-- Badge 4 -->
+            <button class="milestone-badge locked" data-milestone="14" title="Day 14: Habit Breaker">
+              <span class="badge-icon"><i class="fa-solid fa-hammer"></i></span>
+              <span class="badge-title">Habit Breaker</span>
+            </button>
+          </div>
+          <div id="badgeDetails" class="badge-details-box hidden">
+            <h5 id="badgeDetailTitle">Badge Title</h5>
+            <p id="badgeDetailDesc">Biology detail goes here...</p>
+          </div>
+        </div>
+
+        <!-- Trigger Analytics Dashboard -->
+        <div class="card analytics-card">
+          <h4><i class="fa-solid fa-chart-simple" aria-hidden="true"></i> Trigger & Craving Analytics</h4>
+          <p class="card-desc">Understand which emotional trigger prompts the strongest cravings.</p>
+          <div class="analytics-container" id="analyticsContainer">
+            <!-- Rendered dynamically -->
+          </div>
+          <div class="analytics-tips" id="analyticsTips">
+            <h5><i class="fa-solid fa-compass" aria-hidden="true"></i> Personalized Prevention Strategy:</h5>
+            <p id="preventionTipText">Log at least 3 entries with different triggers to generate customized preventive strategies.</p>
+          </div>
+        </div>
+
+        <!-- AI Intelligent Nudge Box -->
+        <div class="card nudge-card">
+          <div class="nudge-header">
+            <h4><i class="fa-solid fa-lightbulb" aria-hidden="true"></i> AI Intelligent Nudge</h4>
+            <span class="nudge-badge" id="habitTitle">Screen Time</span>
+          </div>
+          <div class="nudge-body">
+            <p id="nudgeContent">Select your craving details to fetch behavior coaching recommendations.</p>
+            <div id="nudgeLoader" class="nudge-loader hidden">
+              <i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i> Thinking...
+            </div>
+          </div>
+        </div>
+
+        <!-- CBT Chat Coach Hub -->
+        <div class="card chat-card">
+          <div class="chat-header">
+            <div class="coach-avatar" aria-hidden="true"><i class="fa-solid fa-user-doctor"></i></div>
+            <div>
+              <h4>MindShift AI Coach</h4>
+              <span class="status">Adaptive CBT Therapist</span>
+            </div>
+            <div class="mood-selector-wrapper">
+              <label for="coachMoodSelect" class="sr-only">Your Mood</label>
+              <select id="coachMoodSelect" title="Select your current emotional state" aria-label="Mood selector">
+                <option value="Calm">🧘 Calm</option>
+                <option value="Stressed">😰 Stressed</option>
+                <option value="Anxious">🌪️ Anxious</option>
+                <option value="Bored">🥱 Bored</option>
+                <option value="Tempted">🔥 Tempted</option>
+                <option value="Motivated">💪 Motivated</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Chat messages area -->
+          <div class="chat-box" id="coachChatBox" role="log" aria-live="polite">
+            <div class="chat-bubble coach-msg">
+              <div class="msg-sender">MindShift Coach</div>
+              <div class="msg-text">Hello! I am your CBT recovery coach. How are you navigating your goals today? Update your emotional state in the dropdown at the top right to customize my coaching approach.</div>
+            </div>
+            <!-- Typing Indicator -->
+            <div id="chatTypingIndicator" class="chat-bubble coach-msg hidden" aria-hidden="true">
+              <div class="typing-dots">
+                <span></span><span></span><span></span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Chat controls -->
+          <div class="chat-input-row">
+            <label for="coachMessageInput" class="sr-only">Type a message to the AI coach</label>
+            <input type="text" id="coachMessageInput" placeholder="Talk about cravings, triggers, or setback recovery..." aria-label="Type message here">
+            <button id="coachSendBtn" class="primary-btn" aria-label="Send message">
+              <i class="fa-solid fa-paper-plane" aria-hidden="true"></i>
+            </button>
+          </div>
+        </div>
+
+        <!-- History Log History -->
+        <div class="card logs-history-card">
+          <h3><i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i> Log History</h3>
+          <div id="logsHistory" class="logs-history-list">
+            <!-- Rendered dynamically -->
+          </div>
+        </div>
+
+      </section>
+    </main>
+
+    <!-- Urge Surfer Grounding Modal (Crisis/Surfing Modal) -->
+    <div id="groundingModal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="modalTitle">
+      <div class="modal-card">
+        <button id="closeGroundingBtn" class="close-btn" aria-label="Close modal"><i class="fa-solid fa-xmark"></i></button>
+        <h2 id="modalTitle"><i class="fa-solid fa-water" aria-hidden="true"></i> Urge Surfer Grounding</h2>
+        
+        <!-- Breathing Visual Ring and technique selector -->
+        <div class="breathing-stage">
+          <div class="breathing-header-row">
+            <label for="breathingTechnique">Breathing Pattern:</label>
+            <select id="breathingTechnique" title="Select mindfulness breathing technique">
+              <option value="equal">🧘 Equal Breathing (4s In / 4s Out)</option>
+              <option value="box">📦 Box Breathing (4s In / 4s Hold / 4s Out / 4s Hold)</option>
+              <option value="relax">🍃 Relaxing Breath (4s In / 7s Hold / 8s Out)</option>
+            </select>
+          </div>
+          <div class="breathing-ring-wrapper">
+            <div class="breathing-circle" id="breathingCircle"></div>
+          </div>
+          <p class="breathing-prompt" id="breathingPrompt" aria-live="assertive">Breathe In...</p>
+        </div>
+
+        <div class="grounding-guide">
+          <h3><i class="fa-solid fa-shield-halved" aria-hidden="true"></i> AI Urge Grounding Steps</h3>
+          <div id="groundingSteps" class="grounding-steps" aria-live="polite">
+            <!-- Steps rendered dynamically -->
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="app-footer" role="contentinfo">
+      <p>&copy; 2026 MindShift Recovery Hub. Crafted for Google Build with AI - PromptWars Hackathon.</p>
+    </footer>
+  </div>
+
+  <!-- Screen reader only style support -->
+  <style>
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      border: 0;
+    }
+  </style>
+
+  <!-- JS Modules -->
+  <script type="module" src="./js/main.js"></script>
+</body>
+</html>

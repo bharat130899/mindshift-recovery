@@ -1,0 +1,22 @@
+{
+  "name": "mindshift-habit-recovery",
+  "version": "1.0.0",
+  "description": "MindShift - An accessible, secure, and tested GenAI-powered web application to break bad habits and overcome addiction.",
+  "main": "js/main.js",
+  "type": "module",
+  "scripts": {
+    "test": "node --experimental-vm-modules node_modules/jest/bin/jest.js"
+  },
+  "keywords": [
+    "genai",
+    "habit-breaker",
+    "addiction-recovery",
+    "cbt-coaching",
+    "accessibility"
+  ],
+  "author": "bharat130899",
+  "license": "MIT",
+  "devDependencies": {
+    "jest": "^29.7.0"
+  }
+}
