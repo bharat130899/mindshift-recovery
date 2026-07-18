@@ -23,7 +23,7 @@ const PROXY_URL = '/api/gemini';
 const DEFAULT_MODEL = 'gemini-1.5-flash';
 
 /**
- * Internal helper: POST to the proxy.
+ * Internal helper: POST to the proxy with a 5-second timeout.
  * @param {string} prompt
  * @param {string} systemInstruction
  * @param {string} userApiKey  - Optional BYOK key
@@ -31,20 +31,31 @@ const DEFAULT_MODEL = 'gemini-1.5-flash';
  * @returns {Promise<string>} Generated text
  */
 async function callProxy(prompt, systemInstruction, userApiKey = '', model = DEFAULT_MODEL) {
-  const response = await fetch(PROXY_URL, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ prompt, systemInstruction, model, userApiKey: userApiKey || '' })
-  });
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), 5000); // 5-second hard timeout
 
-  const data = await response.json();
+  try {
+    const response = await fetch(PROXY_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ prompt, systemInstruction, model, userApiKey: userApiKey || '' }),
+      signal: controller.signal
+    });
 
-  if (!response.ok) {
-    if (data.offline) throw new Error('OFFLINE'); // server has no key → use fallback
-    throw new Error(data.error || 'Proxy request failed');
+    clearTimeout(timeoutId);
+    const data = await response.json();
+
+    if (!response.ok) {
+      if (data.offline) throw new Error('OFFLINE'); // server has no key → use fallback
+      throw new Error(data.error || 'Proxy request failed');
+    }
+
+    return data.text;
+  } catch (err) {
+    clearTimeout(timeoutId);
+    if (err.name === 'AbortError') throw new Error('OFFLINE'); // timeout → treat as offline
+    throw err;
   }
-
-  return data.text;
 }
 
 /* ─────────────────────────────────────────────────────────────────────────

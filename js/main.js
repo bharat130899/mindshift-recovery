@@ -152,15 +152,16 @@ async function handleChatSubmission(customText = '') {
   setChatLoading(true);
   
   try {
-    const reply = await sendChatMessage(geminiKey, mood, message, state.activeCoach, state.chatHistory);
-    setChatLoading(false);
-    
-    // Add Coach message to screen & state history
+    const reply = await sendChatMessage(geminiKey, mood, message, state.activeCoach, state.chatHistory, state.selectedModel);
     addMessageToChat('coach', reply);
     state.chatHistory.push({ sender: 'coach', text: reply });
   } catch (err) {
+    // This should never fire since sendChatMessage catches internally,
+    // but just in case — show a helpful message
+    addMessageToChat('coach', 'You are stronger than your cravings. Keep going — one moment at a time.');
+  } finally {
+    // ALWAYS stop the loading indicator no matter what
     setChatLoading(false);
-    addMessageToChat('coach', "I apologize, but I had trouble processing that. Can you repeat it?");
   }
 }
 
@@ -486,10 +487,10 @@ async function triggerNewNudge() {
   try {
     const nudge = await generateNudge(geminiKey, state.currentHabit, urge, trigger, state.selectedModel);
     UI.nudgeContent.textContent = nudge;
-    UI.nudgeLoader.classList.add('hidden');
-    UI.nudgeContent.classList.remove('hidden');
   } catch (err) {
     UI.nudgeContent.textContent = 'Take a deep breath. You are stronger than your cravings.';
+  } finally {
+    // ALWAYS hide loader and show content
     UI.nudgeLoader.classList.add('hidden');
     UI.nudgeContent.classList.remove('hidden');
   }
