@@ -184,14 +184,42 @@
           
           <!-- Reframe Results -->
           <div id="reframeResults" class="reframe-results hidden">
-            <div class="distortion-badge" id="distortionBadge">All-or-Nothing Thinking</div>
-            <div class="result-block">
-              <h5><i class="fa-solid fa-circle-info"></i> Why it's a distortion:</h5>
-              <p id="distortionExplanation">Explanation goes here...</p>
+            <div class="distortion-header">
+              <span class="label-heading">Detected Cognitive Distortion:</span>
+              <div class="distortion-badge" id="distortionBadge">All-or-Nothing Thinking</div>
             </div>
-            <div class="result-block success">
-              <h5><i class="fa-solid fa-circle-check"></i> Reframed Healthy Thought:</h5>
-              <p id="reframedThought">Reframed thought goes here...</p>
+            
+            <div class="reframe-board">
+              <!-- Left: Distorted Thought -->
+              <div class="reframe-card-side distorted">
+                <div class="card-side-header">
+                  <i class="fa-solid fa-face-frown text-danger"></i>
+                  <span>Original Distorted Thought</span>
+                </div>
+                <p id="distortionOriginalText" class="thought-display">"I had a terrible day, I deserve a smoke..."</p>
+                <div class="distortion-explanation-box">
+                  <strong>Cognitive Defect:</strong>
+                  <p id="distortionExplanation">Explanation goes here...</p>
+                </div>
+              </div>
+              
+              <!-- Divider arrow -->
+              <div class="reframe-arrow-divider" aria-hidden="true">
+                <i class="fa-solid fa-circle-arrow-right"></i>
+              </div>
+              
+              <!-- Right: Reframed Healthy Thought -->
+              <div class="reframe-card-side reframed">
+                <div class="card-side-header">
+                  <i class="fa-solid fa-face-smile text-success"></i>
+                  <span>CBT Reframed Perspective</span>
+                </div>
+                <p id="reframedThought" class="thought-display">Reframed thought goes here...</p>
+                <div class="reframe-action-tip">
+                  <i class="fa-solid fa-lightbulb text-warning"></i>
+                  <span>Practice repeating this reframe when the trigger occurs.</span>
+                </div>
+              </div>
             </div>
           </div>
         </div>
@@ -322,6 +350,40 @@
             </div>
           </div>
         </div>
+
+        <!-- Weekly Progress AI Report Card [NEW] -->
+        <div class="card report-card">
+          <div class="report-header">
+            <h4><i class="fa-solid fa-file-invoice" aria-hidden="true"></i> AI Weekly Report Analyzer</h4>
+            <button id="generateReportBtn" class="accent-btn btn-sm"><i class="fa-solid fa-wand-magic-sparkles"></i> Generate Report</button>
+          </div>
+          <p class="card-desc">Evaluates your logged days, trigger frequencies, and streak to construct a clinical recovery summary.</p>
+          <div class="report-body">
+            <div id="reportLoader" class="report-loader hidden">
+              <i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i> Synthesizing dashboard telemetry...
+            </div>
+            <div id="reportContent" class="report-content hidden">
+              <div class="report-section">
+                <h5>📊 Metric Review:</h5>
+                <p id="reportMetricsText">No report compiled yet. Click 'Generate' above.</p>
+              </div>
+              <div class="report-section">
+                <h5>🧠 Behavioral Insight:</h5>
+                <p id="reportInsightText">...</p>
+              </div>
+              <div class="report-section">
+                <h5>🌱 CBT Recovery Directives:</h5>
+                <ul id="reportDirectivesList">
+                  <li>Directives will populate here.</li>
+                </ul>
+              </div>
+            </div>
+            <div id="reportPlaceholder" class="report-placeholder">
+              <p><i class="fa-solid fa-chart-line" style="font-size: 24px; color: var(--text-muted); margin-bottom: 8px;"></i><br>Click 'Generate Report' to analyze your log trends.</p>
+            </div>
+          </div>
+        </div>
+
 
         <!-- CBT Chat Coach Hub -->
         <div class="card chat-card">

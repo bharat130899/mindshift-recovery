@@ -1,6 +1,6 @@
 import { UI, updateDashboard, initFormDefaults, addMessageToChat, setChatLoading, startBreathingCycle, stopBreathingCycle, updateCoachPersonality } from './ui.js';
 import { calculateStreak, escapeHTML } from './utils.js';
-import { generateNudge, sendChatMessage, getGroundingExercise, analyzeThought } from './api.js';
+import { generateNudge, sendChatMessage, getGroundingExercise, analyzeThought, generateWeeklyReport } from './api.js';
 
 // Extend UI refs for new settings elements
 UI.modelSelect   = document.getElementById('modelSelect');
@@ -330,6 +330,9 @@ function bindEvents() {
           UI.distortionBadge.textContent = analysis.distortionType;
           UI.distortionExplanation.textContent = analysis.explanation;
           UI.reframedThought.textContent = analysis.reframed;
+          if (UI.distortionOriginalText) {
+            UI.distortionOriginalText.textContent = `"${thought}"`;
+          }
         }
         
         UI.reframeLoader.classList.add('hidden');
@@ -484,6 +487,50 @@ function bindEvents() {
       UI.groundingModal.classList.add('hidden');
       UI.groundingModal.setAttribute('aria-hidden', 'true');
       stopBreathingCycle();
+    });
+  }
+
+  // Generate Weekly AI Report
+  if (UI.generateReportBtn) {
+    UI.generateReportBtn.addEventListener('click', async () => {
+      if (state.logs.length === 0) {
+        showToast('⚠️ Please log at least 1 day in your Reflection Log first.');
+        return;
+      }
+      
+      UI.reportPlaceholder.classList.add('hidden');
+      UI.reportContent.classList.add('hidden');
+      UI.reportLoader.classList.remove('hidden');
+      
+      try {
+        const report = await generateWeeklyReport(
+          geminiKey, 
+          state.currentHabit, 
+          state.logs, 
+          calculateStreak(state.logs),
+          state.selectedModel
+        );
+        
+        if (UI.reportMetricsText && UI.reportInsightText && UI.reportDirectivesList) {
+          UI.reportMetricsText.textContent = report.metricsText;
+          UI.reportInsightText.textContent = report.insightText;
+          
+          UI.reportDirectivesList.innerHTML = '';
+          report.directivesList.forEach(dir => {
+            const li = document.createElement('li');
+            li.textContent = dir;
+            UI.reportDirectivesList.appendChild(li);
+          });
+        }
+        
+        UI.reportLoader.classList.add('hidden');
+        UI.reportContent.classList.remove('hidden');
+        showToast('📊 Weekly AI Report generated successfully!');
+      } catch (err) {
+        UI.reportLoader.classList.add('hidden');
+        UI.reportPlaceholder.classList.remove('hidden');
+        showToast('⚠️ Failed to compile Weekly Report. Try again.');
+      }
     });
   }
 }

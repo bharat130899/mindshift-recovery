@@ -81,7 +81,19 @@ export const UI = {
   apiKeyInput: document.getElementById('apiKeyInput'),
   saveKeyBtn: document.getElementById('saveKeyBtn'),
   apiStatus: document.getElementById('apiStatus'),
-  themeToggle: document.getElementById('themeToggle')
+  themeToggle: document.getElementById('themeToggle'),
+
+  // Weekly Report elements
+  generateReportBtn: document.getElementById('generateReportBtn'),
+  reportLoader: document.getElementById('reportLoader'),
+  reportContent: document.getElementById('reportContent'),
+  reportMetricsText: document.getElementById('reportMetricsText'),
+  reportInsightText: document.getElementById('reportInsightText'),
+  reportDirectivesList: document.getElementById('reportDirectivesList'),
+  reportPlaceholder: document.getElementById('reportPlaceholder'),
+
+  // Distortion Original Text element
+  distortionOriginalText: document.getElementById('distortionOriginalText')
 };
 
 // Breathing Cycle timer reference
