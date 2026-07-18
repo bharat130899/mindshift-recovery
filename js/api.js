@@ -7,7 +7,14 @@
  *   - If the user pastes their own key in the Settings panel, it
  *     is forwarded to the proxy as `userApiKey` (BYOK mode).
  *   - If no key is provided, the proxy uses the server-side env var.
+ *   - If the proxy is unavailable, the rich local response library is used.
  */
+import {
+  getSmartResponse,
+  getSmartNudge,
+  getSmartGrounding,
+  getSmartThoughtAnalysis
+} from './responses.js';
 
 /** Resolved proxy endpoint (relative when served by Vercel, absolute otherwise). */
 const PROXY_URL = '/api/gemini';
@@ -127,9 +134,10 @@ export async function getGroundingExercise(userApiKey, habit, model) {
   try {
     return await callProxy(prompt, systemPrompt, userApiKey, model);
   } catch (err) {
-    if (err.message === 'OFFLINE') return getLocalGrounding(habit);
-    console.warn('Grounding proxy failed, using local fallback:', err.message);
-    return getLocalGrounding(habit);
+    if (err.message !== 'OFFLINE') {
+      console.warn('Grounding proxy failed, using local fallback:', err.message);
+    }
+    return getSmartGrounding(habit);
   }
 }
 
@@ -157,84 +165,18 @@ export async function analyzeThought(userApiKey, thought, model) {
     if (err.message !== 'OFFLINE') {
       console.warn('Thought analysis proxy failed, using local fallback:', err.message);
     }
-    return getLocalThoughtAnalysis(thought);
+    return getSmartThoughtAnalysis(thought);
   }
 }
 
 /* ─────────────────────────────────────────────────────────────────────────
-   Local heuristic fallbacks (used when proxy is unavailable)
+   Local fallbacks — delegate to the rich responses.js library
    ───────────────────────────────────────────────────────────────────────── */
 
-function getLocalNudge(habit, urgeLevel, trigger) {
-  const level = parseInt(urgeLevel);
-  const actions = {
-    'Screen Time': 'Lock your phone away and take a 5-minute walk outside.',
-    'Smoking': 'Grab a piece of sugar-free gum and take 10 slow deep breaths.',
-    'Junk Food / Sugar': 'Eat a handful of nuts or fruit, then wait 15 minutes.',
-    'Procrastination': 'Set a 2-minute timer and begin just the very first step of your task.',
-    'Shopping / Spending': 'Add to a wishlist instead. Revisit in 24 hours — you likely won\'t want it.'
-  };
-  const action = actions[habit] || 'Step away for 5 minutes and drink a glass of water.';
-  return `You're sensing a level ${level} urge triggered by "${trigger}". Remember your commitment. ${action}`;
+function localNudge(habit, urgeLevel, trigger) {
+  return getSmartNudge(habit, urgeLevel, trigger);
 }
 
-function getLocalCoachResponse(mood, message, coachType) {
-  const msg = message.toLowerCase();
-
-  if (coachType === 'accountability') {
-    if (msg.includes('slip') || msg.includes('relapse') || msg.includes('failed')) {
-      return "A slip is an excuse you're using against yourself. Reset the timer right now, identify the trigger, and commit 100%. What is your immediate recovery action?";
-    }
-    return "Cravings are weakness leaving your system. You have complete control right now. Don't fold. What task will you complete instead of slipping?";
-  }
-
-  if (coachType === 'yogi') {
-    return "Deep peace to you. Let the urge exist without reacting to it. Close your eyes and count five slow breaths, feeling cool air enter your nostrils. This moment will pass.";
-  }
-
-  // CBT Therapist
-  if (mood === 'Stressed' || mood === 'Anxious') {
-    return "It's completely normal to feel stressed. Let's release tension — drop your shoulders and take one slow, full breath. You're doing better than you think.";
-  }
-  if (mood === 'Tempted') {
-    return "This craving will peak and fade within 10–15 minutes. Focus on why you started this journey. Can we agree to wait just 10 minutes before making any decision?";
-  }
-  if (mood === 'Motivated') {
-    return "Excellent! Every time you resist an urge, you're literally rewiring your brain's neural pathways. Keep this momentum — what's your next micro-goal today?";
-  }
-  if (msg.includes('slip') || msg.includes('relapse') || msg.includes('failed')) {
-    return "A slip is a data point, not a verdict. What was the trigger? Let's analyze it together so your next response is stronger.";
-  }
-  return "Thank you for sharing. Habit change happens one small, daily choice at a time. What is one micro-action you can take right now toward the person you want to become?";
-}
-
-function getLocalGrounding(habit) {
-  return [
-    `1. Acknowledge: Close your eyes and find where the craving lives in your body — tight chest, restless hands. Don't fight it; just observe it like a wave.`,
-    `2. 5-4-3-2-1 Technique: Name 5 things you can see, 4 you can touch, 3 you can hear, 2 you can smell, 1 positive thing about yourself.`,
-    `3. Delay: Your brain is creating urgency around "${habit}". Tell yourself: "I will wait 10 minutes." Urges almost always subside within that window.`
-  ].join('\n');
-}
-
-function getLocalThoughtAnalysis(thought) {
-  const t = thought.toLowerCase();
-  if (t.includes('never') || t.includes('always')) {
-    return {
-      distortionType: 'Overgeneralization',
-      explanation: "You're using absolute words like 'always' or 'never', turning one event into a permanent pattern of defeat.",
-      reframed: "Just because I struggled this time doesn't mean I'll never succeed. I'll take this one choice at a time."
-    };
-  }
-  if (t.includes('worst') || t.includes('terrible') || t.includes('disaster')) {
-    return {
-      distortionType: 'Catastrophizing',
-      explanation: "You're magnifying discomfort into a catastrophe. Cravings are uncomfortable, not dangerous.",
-      reframed: "This feeling is temporary and manageable. I have handled difficult moments before and I can handle this."
-    };
-  }
-  return {
-    distortionType: 'All-or-Nothing Thinking',
-    explanation: "You're viewing the situation in black-and-white: either perfect success or total failure, ignoring the middle ground.",
-    reframed: "A setback doesn't erase my progress. I can acknowledge this moment and choose differently right now."
-  };
+function localCoachResponse(mood, message, coachType) {
+  return getSmartResponse(mood, message, coachType);
 }

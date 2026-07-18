@@ -1600,3 +1600,59 @@ select:focus, input[type="date"]:focus, textarea:focus, input[type="text"]:focus
   text-align: center;
   padding: 20px 0;
 }
+
+/* ── Quick Question Chips ─────────────────────────────────────────── */
+.predefined-questions {
+  padding: 10px 16px 0;
+}
+
+.quick-q-label {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  margin-bottom: 8px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.quick-q-label i { color: var(--warning); }
+
+.quick-q-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.pill-btn {
+  background: rgba(99, 102, 241, 0.08);
+  border: 1px solid rgba(99, 102, 241, 0.2);
+  border-radius: 20px;
+  color: var(--text-main);
+  font-family: var(--font-family);
+  font-size: 12px;
+  font-weight: 500;
+  padding: 6px 13px;
+  cursor: pointer;
+  transition: var(--transition);
+  white-space: nowrap;
+}
+
+.pill-btn:hover {
+  background: rgba(99, 102, 241, 0.2);
+  border-color: var(--primary);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px var(--primary-glow);
+}
+
+.pill-btn:active {
+  transform: translateY(0);
+}
+
+.pill-btn.pressed {
+  background: var(--primary-gradient);
+  border-color: transparent;
+  color: white;
+}
